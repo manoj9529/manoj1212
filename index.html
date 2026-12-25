@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Attendance System</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --bad-bg: #fee2e2;
+      --bad-text: #991b1b;
+      --border: #cbd5e1;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; }
+
+    main {
+      max-width: 1160px;
+      margin: 22px auto;
+      padding: 0 16px;
+      display: grid;
+      gap: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 18px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+
+    h2 { margin: 0 0 12px; font-size: 1rem; }
+
+    label { display: block; font-size: 0.84rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      width: 100%;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .inline-save {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-dark); }
+    button.secondary { background: #fff; color: var(--text); border-color: var(--border); width: auto; }
+
+    .msg {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      display: none;
+    }
+    .msg.ok { display: block; background: var(--ok-bg); color: var(--ok-text); }
+    .msg.err { display: block; background: var(--bad-bg); color: var(--bad-text); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .present { background: var(--ok-bg); color: var(--ok-text); }
+    .absent { background: var(--bad-bg); color: var(--bad-text); }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Smart Attendance — Class Check-In</h1>
+      <div class="sub" id="sessionMeta">Date: 22 Dec 2026 | Subject: Computer Networks (MCA-302) | Faculty: Prof. R. K. Deshmukh</div>
+    </div>
+    <div class="toolbar">
+      <button class="secondary" id="exportBtn" type="button">Export Session CSV</button>
+      <button class="secondary" id="resetBtn" type="button">Reset Demo</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid-3">
+      <form class="card" id="addStudentForm">
+        <h2>Add Student</h2>
+        <div class="row">
+          <div>
+            <label for="newRoll">Roll No</label>
+            <input id="newRoll" type="text" placeholder="35" required />
+          </div>
+          <div>
+            <label for="newStudentName">Student Name</label>
+            <input id="newStudentName" type="text" placeholder="manoj" required />
+          </div>
+        </div>
+        <button type="submit">Add Student</button>
+      </form>
+
+      <form class="card" id="addSubjectForm">
+        <h2>Add Subject</h2>
+        <div class="row">
+          <div>
+            <label for="newSubjectName">Subject Name</label>
+            <input id="newSubjectName" type="text" placeholder="Operating Systems (MCA-304)" required />
+          </div>
+        </div>
+        <button type="submit">Add &amp; Select Subject</button>
+      </form>
+
+      <form class="card" id="addFacultyForm">
+        <h2>Add Sir / Faculty Name</h2>
+        <div class="row">
+          <div>
+            <label for="newFacultyName">Faculty / Sir Name</label>
+            <input id="newFacultyName" type="text" placeholder="Prof. S. M. Kulkarni" required />
+          </div>
+        </div>
+        <button type="submit">Add &amp; Select Sir</button>
+      </form>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h2>Faculty: Session Details &amp; Manual Date</h2>
+        <div class="row">
+          <div>
+            <label for="manualDateInput">Attendance Date (Manual)</label>
+            <div class="inline-save">
+              <input id="manualDateInput" type="date" />
+              <button id="saveDateBtn" type="button" style="width:auto;white-space:nowrap;">Save Date</button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="subjectSelect">Active Subject</label>
+            <select id="subjectSelect"></select>
+          </div>
+          <div>
+            <label for="facultySelect">Sir / Faculty</label>
+            <select id="facultySelect"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Student: Direct Check-In</h2>
+        <form id="checkinForm">
+          <div class="row">
+            <div>
+              <label for="rollSelect">Roll No &amp; Name</label>
+              <select id="rollSelect"></select>
+            </div>
+          </div>
+          <button type="submit">Mark Present</button>
+          <div class="msg" id="statusMsg"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Live Roster (<span id="presentCount">0</span> / <span id="totalCount">0</span> Checked In)</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Roll No</th>
+              <th>Student</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Time</th>
+              <th>Device Tag</th>
+            </tr>
+          </thead>
+          <tbody id="rosterBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "smart_attendance_v6";
+
+    const DEFAULT_DATA = {
+      roster: [
+        { roll: "MCA-01", name: "Aarav Kulkarni" },
+        { roll: "MCA-02", name: "Sneha Deshmukh" },
+        { roll: "MCA-03", name: "Rohan Patil" },
+        { roll: "MCA-04", name: "Priya Joshi" },
+        { roll: "MCA-05", name: "Vikram Shinde" },
+        { roll: "35", name: "manoj" }
+      ],
+      subjects: [
+        "Computer Networks (MCA-302)",
+        "Database Management Systems (MCA-303)"
+      ],
+      faculty: [
+        "Prof. R. K. Deshmukh",
+        "Dr. A. V. Joshi"
+      ],
+      activeSubject: "Computer Networks (MCA-302)",
+      activeFaculty: "Prof. R. K. Deshmukh",
+      manualDate: "2026-12-22"
+    };
+
+    const deviceTag = "DEV-" + Math.abs(
+      navigator.userAgent.split("").reduce((a, c) => ((a << 5) - a + c.charCodeAt(0)) | 0, 0)
+    ).toString(16).slice(0, 6).toUpperCase();
+
+    let data = loadData();
+    let records = {
+      "35": { status: "present", date: "22 Dec 2026", time: "11:30 PM", device: "DEV-281026" }
+    };
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...DEFAULT_DATA, ...JSON.parse(raw) } : structuredClone(DEFAULT_DATA);
+      } catch {
+        return structuredClone(DEFAULT_DATA);
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    function formatIsoDate(iso) {
+      if (!iso) return "—";
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
+      return dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+    }
+
+    function formatCurrentTime() {
+      return new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function showMsg(text, ok) {
+      const el = document.getElementById("statusMsg");
+      el.textContent = text;
+      el.className = "msg " + (ok ? "ok" : "err");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function renderSelects() {
+      document.getElementById("rollSelect").innerHTML = data.roster
+        .map((s) => `<option value="${escapeHtml(s.roll)}">${escapeHtml(s.roll)} - ${escapeHtml(s.name)}</option>`)
+        .join("");
+
+      document.getElementById("subjectSelect").innerHTML = data.subjects
+        .map((sub) => `<option value="${escapeHtml(sub)}"${sub === data.activeSubject ? " selected" : ""}>${escapeHtml(sub)}</option>`)
+        .join("");
+
+      document.getElementById("facultySelect").innerHTML = data.faculty
+        .map((fac) => `<option value="${escapeHtml(fac)}"${fac === data.activeFaculty ? " selected" : ""}>${escapeHtml(fac)}</option>`)
+        .join("");
+
+      document.getElementById("manualDateInput").value = data.manualDate || "2026-12-22";
+    }
+
+    function renderRoster() {
+      const body = document.getElementById("rosterBody");
+      let checkedIn = 0;
+
+      body.innerHTML = data.roster.map((s) => {
+        const rec = records[s.roll];
+        if (rec) checkedIn += 1;
+        const status = rec ? "present" : "absent";
+        return `
+          <tr>
+            <td>${escapeHtml(s.roll)}</td>
+            <td>${escapeHtml(s.name)}</td>
+            <td><span class="badge ${status}">${status.toUpperCase()}</span></td>
+            <td>${rec ? rec.date : "—"}</td>
+            <td>${rec ? rec.time : "—"}</td>
+            <td>${rec ? rec.device : "—"}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("presentCount").textContent = checkedIn;
+      document.getElementById("totalCount").textContent = data.roster.length;
+    }
+
+    function updateMeta() {
+      const displayDate = formatIsoDate(data.manualDate);
+      document.getElementById("sessionMeta").textContent =
+        `Date: ${displayDate} | Subject: ${data.activeSubject} | Faculty: ${data.activeFaculty}`;
+    }
+
+    document.getElementById("saveDateBtn").addEventListener("click", () => {
+      const val = document.getElementById("manualDateInput").value;
+      if (!val) {
+        showMsg("Please choose a valid date first.", false);
+        return;
+      }
+      data.manualDate = val;
+      saveData();
+      updateMeta();
+      showMsg(`Saved manual date: ${formatIsoDate(val)}.`, true);
+    });
+
+    document.getElementById("addStudentForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const roll = document.getElementById("newRoll").value.trim().toUpperCase();
+      const name = document.getElementById("newStudentName").value.trim();
+      if (!roll || !name) return;
+
+      if (data.roster.some((s) => s.roll.toUpperCase() === roll)) {
+        showMsg(`Roll No ${roll} already exists.`, false);
+        return;
+      }
+      data.roster.push({ roll, name });
+      saveData();
+      renderSelects();
+      renderRoster();
+      e.target.reset();
+      showMsg(`Added student ${roll} - ${name}.`, true);
+    });
+
+    document.getElementById("addSubjectForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const subject = document.getElementById("newSubjectName").value.trim();
+      if (!subject) return;
+
+      if (!data.subjects.includes(subject)) {
+        data.subjects.push(subject);
+      }
+      data.activeSubject = subject;
+      saveData();
+      renderSelects();
+      updateMeta();
+      e.target.reset();
+      showMsg(`Active subject set to ${subject}.`, true);
+    });
+
+    document.getElementById("addFacultyForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("newFacultyName").value.trim();
+      if (!name) return;
+
+      if (!data.faculty.includes(name)) {
+        data.faculty.push(name);
+      }
+      data.activeFaculty = name;
+      saveData();
+      renderSelects();
+      updateMeta();
+      e.target.reset();
+      showMsg(`Active faculty set to ${name}.`, true);
+    });
+
+    document.getElementById("subjectSelect").addEventListener("change", (e) => {
+      data.activeSubject = e.target.value;
+      saveData();
+      updateMeta();
+    });
+
+    document.getElementById("facultySelect").addEventListener("change", (e) => {
+      data.activeFaculty = e.target.value;
+      saveData();
+      updateMeta();
+    });
+
+    document.getElementById("checkinForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const roll = document.getElementById("rollSelect").value;
+
+      if (records[roll]) {
+        showMsg(`${roll} is already marked present for this session.`, false);
+        return;
+      }
+
+      const date = formatIsoDate(data.manualDate);
+      const time = formatCurrentTime();
+      records[roll] = { status: "present", date, time, device: deviceTag };
+      showMsg(`Marked ${roll} PRESENT (${date}, ${time}).`, true);
+      renderRoster();
+    });
+
+    document.getElementById("exportBtn").addEventListener("click", () => {
+      const rows = [
+        ["Session Date", formatIsoDate(data.manualDate)],
+        ["Subject", data.activeSubject],
+        ["Faculty", data.activeFaculty],
+        [],
+        ["Roll No", "Student", "Status", "Date", "Time", "Device Tag"]
+      ];
+      data.roster.forEach((s) => {
+        const r = records[s.roll];
+        rows.push([
+          s.roll,
+          s.name,
+          r ? r.status.toUpperCase() : "ABSENT",
+          r ? r.date : "—",
+          r ? r.time : "—",
+          r ? r.device : "—"
+        ]);
+      });
+      const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `smart_attendance_${data.manualDate || "session"}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      data = structuredClone(DEFAULT_DATA);
+      saveData();
+      records = {
+        "35": { status: "present", date: "22 Dec 2026", time: "11:30 PM", device: "DEV-281026" }
+      };
+      renderSelects();
+      renderRoster();
+      updateMeta();
+      showMsg("Demo data and session reset.", true);
+    });
+
+    renderSelects();
+    renderRoster();
+    updateMeta();
+  </script>
+</body>
+</html>
